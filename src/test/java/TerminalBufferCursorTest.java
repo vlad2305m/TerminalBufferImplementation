@@ -20,6 +20,7 @@ public class TerminalBufferCursorTest {
     
     @BeforeEach
     void setUp() {
+        TerminalBuffer.DEFAULT_THROW = true;
         buffer = new TerminalBuffer(10, 20, 0);
     }
 

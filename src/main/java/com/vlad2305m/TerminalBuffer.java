@@ -29,11 +29,11 @@ public class TerminalBuffer {
     private int scrollback_length = 4096;
     private long scrollback_end_excl = this.height*this.width;
     private long scrollbackAt(long i) {
-        assert i > 0;
+        assert i >= 0;
         return scrollback[(int)(i % (this.scrollback_length*this.width))];
     }
     private void scrollbackSetAt(long i, long value) {
-        assert i > 0;
+        assert i >= 0;
         scrollback[(int)(i % (this.scrollback_length*this.width))] = value;
     }
 
@@ -289,14 +289,43 @@ public class TerminalBuffer {
 
     private long cursor_format = 0;
 
+    /**
+     * Gets current cursor formatting flags.
+     *
+     * @return packed format bits used for subsequent text edits. See {@link Format}
+     */
     public long getCursorFormat() { return this.cursor_format; }
+
+    /**
+     * Gets current cursor formatting as a new {@link Format} object.
+     *
+     * @return cursor format object
+     */
     public Format getCursorFormatObj() { return new Format(this.cursor_format); }
+
+    /**
+     * Gets current cursor formatting into a reusable {@link Format} instance.
+     *
+     * @param reuse_fmt object to populate
+     * @return the same populated object
+     */
     public Format getCursorFormatObj(Format reuse_fmt) {
         reuse_fmt.value = cursor_format;
         return reuse_fmt;
     }
 
+    /**
+     * Sets current cursor formatting from packed bits.
+     *
+     * @param format packed format bits; non-format bits are ignored
+     */
     public void setCursorFormat(long format) { this.cursor_format = format & Format.FORMAT_MASK; }
+
+    /**
+     * Sets current cursor formatting from a {@link Format} object.
+     *
+     * @param format source format object
+     */
     public void setCursorFormat(Format format) { this.cursor_format = format.value & Format.FORMAT_MASK; }
 
     // Everything is represented (for simplicity) as a long.
@@ -322,10 +351,22 @@ public class TerminalBuffer {
         public static final long FORMAT_MASK = (1L << 61) - (1L << 32);
         public static final long NONFORMAT_MASK = (1L << 32) - 1;
 
+        /**
+         * Creates a format wrapper from packed bits.
+         *
+         * @param value packed bits; only format bits are kept
+         */
         public Format(long value) {
             this.value = value & FORMAT_MASK;
         }
 
+        /**
+         * Sets foreground color.
+         *
+         * @param color -1 for default, or 0..15 for terminal color index
+         * @return this format object
+         * @throws IllegalArgumentException if color is outside -1..15
+         */
         public Format setFgColor(int color) {
             if (color < -1 || color > 15) {
                 throw new IllegalArgumentException("Color ("+color+") must be between -1 and 15.");
@@ -333,22 +374,40 @@ public class TerminalBuffer {
             if (color == -1) return this.resetFgColor();
 
             this.value -= this.value & FG_COLOR_MASK;
-            this.value &= FG_COLOR_NONDEFAULT_FLAG;
+            this.value += (long)color << FG_COLOR_SHIFT;
+            this.value |= FG_COLOR_NONDEFAULT_FLAG;
             return this;
         }
 
+        /**
+         * Resets foreground color to default.
+         *
+         * @return this format object
+         */
         public Format resetFgColor() {
             this.value -= this.value & FG_COLOR_MASK;
             this.value -= this.value & FG_COLOR_NONDEFAULT_FLAG;
             return this;
         }
 
+        /**
+         * Gets foreground color.
+         *
+         * @return -1 if default color is active, otherwise 0..15
+         */
         public int getFgColor() {
             if ((this.value & FG_COLOR_NONDEFAULT_FLAG) == 0) return -1;
             long color = this.value & FG_COLOR_MASK;
             return (int)(color >> FG_COLOR_SHIFT);
         }
 
+        /**
+         * Sets background color.
+         *
+         * @param color -1 for default, or 0..15 for terminal color index
+         * @return this format object
+         * @throws IllegalArgumentException if color is outside -1..15
+         */
         public Format setBgColor(int color) {
             if (color < -1 || color > 15) {
                 throw new IllegalArgumentException("Color ("+color+") must be between -1 and 15.");
@@ -356,45 +415,90 @@ public class TerminalBuffer {
             if (color == -1) return this.resetBgColor();
 
             this.value -= this.value & BG_COLOR_MASK;
+            this.value += (long)color << BG_COLOR_SHIFT;
             this.value |= BG_COLOR_NONDEFAULT_FLAG;
             return this;
         }
 
+        /**
+         * Resets background color to default.
+         *
+         * @return this format object
+         */
         public Format resetBgColor() {
             this.value -= this.value & BG_COLOR_MASK;
             this.value -= this.value & BG_COLOR_NONDEFAULT_FLAG;
             return this;
         }
 
+        /**
+         * Gets background color.
+         *
+         * @return -1 if default color is active, otherwise 0..15
+         */
         public int getBgColor() {
             if ((this.value & BG_COLOR_NONDEFAULT_FLAG) == 0) return -1;
             long color = this.value & BG_COLOR_MASK;
             return (int)(color >> BG_COLOR_SHIFT);
         }
 
+        /**
+         * Gets bold style flag.
+         *
+         * @return true if bold is enabled
+         */
         public boolean getBold() {
             return (this.value & BOLD_FLAG) != 0;
         }
 
+        /**
+         * Sets bold style flag.
+         *
+         * @param bold true to enable, false to disable
+         * @return this format object
+         */
         public Format setBold(boolean bold) {
             this.value -= this.value & BOLD_FLAG;
             if (bold) this.value |= BOLD_FLAG;
             return this;
         }
 
+        /**
+         * Gets italic style flag.
+         *
+         * @return true if italic is enabled
+         */
         public boolean getItalic() {
             return (this.value & ITALIC_FLAG) != 0;
         }
 
+        /**
+         * Sets italic style flag.
+         *
+         * @param italic true to enable, false to disable
+         * @return this format object
+         */
         public Format setItalic(boolean italic) {
             this.value -= this.value & ITALIC_FLAG;
             if (italic) this.value |= ITALIC_FLAG;
             return this;
         }
+
+        /**
+         * Gets underline style flag.
+         *
+         * @return true if underline is enabled
+         */
         public boolean getUnderline() {
             return (this.value & UNDERLINE_FLAG) != 0;
         }
 
+        /**
+         * Sets underline style flag.
+         *
+         * @param underline true to enable, false to disable
+         * @return this format object
+         */
         public Format setUnderline(boolean underline) {
             this.value -= this.value & UNDERLINE_FLAG;
             if (underline) this.value |= UNDERLINE_FLAG;
@@ -409,20 +513,40 @@ public class TerminalBuffer {
     //============== TEXT LOGIC ====================
     //==============================================
 
+    /**
+     * Gets screen width in columns.
+     *
+     * @return width in cells
+     */
     public int getWidth() {
         return this.width;
     }
 
+    /**
+     * Gets screen height in rows.
+     *
+     * @return height in cells
+     */
     public int getHeight() {
         return this.height;
     }
 
+    /**
+     * Gets minimum accessible row index including scrollback capacity.
+     *
+     * @return smallest row (negative) index (can be negative)
+     */
     public int getMinRow() {
         return this.height-this.scrollback_length;
     }
 
+    /**
+     * Gets minimum (negative) row index that currently contains retained data.
+     *
+     * @return smallest row index with valid text data
+     */
     public int getMinRowWithData() {
-        return (int)Math.max(this.height-this.scrollback_end_excl, getMinRow());
+        return (int)Math.max(this.height-this.scrollback_end_excl/this.width, getMinRow());
     }
 
     private static int stringLengthInCells(String str) {
@@ -457,25 +581,93 @@ public class TerminalBuffer {
     }
 
     private static final int SPACE_UNICODE = " ".codePointAt(0);
+
+    /**
+     * Gets a character at a given position as a one-codepoint string.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @return character at position, or space for empty/unavailable cells
+     */
     public String getCharacterAtAsString(int row, int column) { return Character.toString(this.getCharacterAt(row, column, DEFAULT_THROW)); }
+
     // Note: some Unicode characters require multiple chars to store, so this returns a Unicode codepoint.
+    /**
+     * Gets a character codepoint at a given position.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @return Unicode codepoint, or space for empty/unavailable cells
+     */
     public int getCharacterAt(int row, int column) { return this.getCharacterAt(row, column, DEFAULT_THROW); }
+
+    /**
+     * Gets a character codepoint at a given position.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @param throw_ whether invalid coordinates should throw
+     * @return Unicode codepoint, or space for empty/unavailable cells
+     * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
+     */
     public int getCharacterAt(int row, int column, boolean throw_) {
         if (!this.veifyCoords(row, column, throw_)) return SPACE_UNICODE;
         if (row < this.getMinRowWithData()) return SPACE_UNICODE;
-        return (int) this.scrollbackAt(rowToScrollbackI(row) + column);
+        int codepoint = (int) this.scrollbackAt(rowToScrollbackI(row) + column);
+        if (codepoint == 0) return SPACE_UNICODE;
+        return codepoint;
     }
 
-    public Format getFormatAtAsObj(int row, int column) { return new Format(this.getCharacterAt(row, column, DEFAULT_THROW)); }
+    /**
+     * Gets cell format at a given position as a new object.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @return format object for the cell
+     */
+    public Format getFormatAtAsObj(int row, int column) { return new Format(this.getFormatAt(row, column, DEFAULT_THROW)); }
+
     // Note: some Unicode characters require multiple chars to store, so this returns a Unicode codepoint.
-    public long getFormatAt(int row, int column) { return this.getCharacterAt(row, column, DEFAULT_THROW); }
+    /**
+     * Gets packed format bits at a given position.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @return packed format bits, or 0 for empty/unavailable cells
+     */
+    public long getFormatAt(int row, int column) { return this.getFormatAt(row, column, DEFAULT_THROW); }
+
+    /**
+     * Gets packed format bits at a given position.
+     *
+     * @param row row index (screen or scrollback)
+     * @param column column index
+     * @param throw_ whether invalid coordinates should throw
+     * @return packed format bits, or 0 for empty/unavailable cells
+     * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
+     */
     public long getFormatAt(int row, int column, boolean throw_) {
         if (!this.veifyCoords(row, column, throw_)) return 0;
         if (row < this.getMinRowWithData()) return 0;
         return this.scrollbackAt(rowToScrollbackI(row) + column) & Format.FORMAT_MASK;
     }
 
+    /**
+     * Gets one screen line as a string.
+     *
+     * @param row row index (screen or scrollback)
+     * @return line content up to line break, or empty string if unavailable
+     */
     public String getLine(int row) { return this.getLine(row, DEFAULT_THROW); }
+
+    /**
+     * Gets one screen line as a string.
+     *
+     * @param row row index (screen or scrollback)
+     * @param throw_ whether invalid row should throw
+     * @return line content up to line break, or empty string if unavailable
+     * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
+     */
     public String getLine(int row, boolean throw_) {
         if (!this.veifyCoords(row, 0, throw_)) return "";
         if (row < this.getMinRowWithData()) return "";
@@ -504,10 +696,21 @@ public class TerminalBuffer {
         return builder.toString();
     }
 
+    /**
+     * Gets full visible screen text as newline-separated logical lines.
+     *
+     * @return text content from the visible screen only
+     */
     public String getScreen() {
         return getFullStringFrom(this.scrollback_end_excl - (long) this.height*this.width);
     }
 
+    /**
+     * Gets full text including retained scrollback and visible screen as 
+     * newline-separated logical lines.
+     *
+     * @return text content from scrollback plus screen
+     */
     public String getScreenAndScrollback() {
         int minRow = this.getMinRowWithData();
         return getFullStringFrom(this.rowToScrollbackI(minRow));
@@ -521,6 +724,9 @@ public class TerminalBuffer {
     }
 
     // Does not change the cursor position (cursor may move relative to text)
+    /**
+     * Appends a new empty line at the bottom of the screen, scrolling content up.
+     */
     public void insertEmptyLineAtBottom() {
         long old_end = this.scrollback_end_excl;
         long last_cell = this.scrollbackAt(this.scrollback_end_excl-1);
@@ -531,12 +737,24 @@ public class TerminalBuffer {
         this.clearLine(old_end, 0);
     }
 
+    /**
+     * Fills current cursor row with one character using current cursor format.
+     *
+     * @param character empty string to clear line, or exactly one Unicode character
+     * @throws IllegalArgumentException if more than one character is provided
+     */
     public void fillLineWithCharacter(String character) {
         int cells = stringLengthInCells(character);
         if (cells > 1) throw new IllegalArgumentException("The string must only contain one character.");
         if (cells == 0) fillLineWithCharacter(0);
         else fillLineWithCharacter(character.codePointAt(0));
     }
+
+    /**
+     * Fills current cursor row with one codepoint using current cursor format.
+     *
+     * @param codepoint Unicode codepoint; use 0 to clear line
+     */
     public void fillLineWithCharacter(int codepoint) {
         long scrollback_i_start = this.rowToScrollbackI(this.cursor_y);
         if (this.cursor_y > this.getMinRowWithData()) {
@@ -553,6 +771,9 @@ public class TerminalBuffer {
                 codepoint + cursor_format + Format.LINE_BREAK_FLAG + Format.FORMAT_CONTINUATION_FLAG);
     }
 
+    /**
+     * Clears visible screen.
+     */
     public void clearScreen() {
         if (this.getMinRowWithData() == 0) {
             clearAll();
@@ -562,6 +783,9 @@ public class TerminalBuffer {
         for (int i = 0; i < this.height; i++) this.insertEmptyLineAtBottom();
     }
 
+    /**
+     * Clears both screen and scrollback to initial empty state.
+     */
     public void clearAll() {
         this.scrollback_end_excl = (long) this.width * this.height;
         for (int i = 0; i < this.width * this.height; i++) {
@@ -571,6 +795,14 @@ public class TerminalBuffer {
 
     // Line breaks should be handled by the caller
     // Repeatedly calling this is not the same as
+    /**
+     * Overwrites text starting at cursor with current format and updates cursor column.
+     *
+     * Input must not contain newline characters.
+     *
+     * @param input text to write
+     * @throws IllegalArgumentException if input contains a newline
+     */
     public void overwriteTextAtCursor(String input) {
         if (input.isEmpty()) return;
         if (input.contains("\n")) throw new IllegalArgumentException("Input cannot contain newlines.");
@@ -605,7 +837,7 @@ public class TerminalBuffer {
 
             if (scrollback_i == this.scrollback_end_excl) this.insertEmptyLineAtBottom();
 
-            long new_cell = codepoint & this.cursor_format;
+            long new_cell = codepoint + this.cursor_format;
 
             if (i == input.length()-1) {
                 // Last character -> need to put a line break if next cell is empty or
