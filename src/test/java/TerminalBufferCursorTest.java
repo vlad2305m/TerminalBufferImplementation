@@ -20,7 +20,7 @@ public class TerminalBufferCursorTest {
     
     @BeforeEach
     void setUp() {
-        buffer = new TerminalBuffer(10, 20);
+        buffer = new TerminalBuffer(10, 20, 0);
     }
 
     // ============ Basic Getters Tests ============
@@ -441,7 +441,7 @@ public class TerminalBufferCursorTest {
 
     @Test
     void testSmallBuffer() {
-        TerminalBuffer smallBuffer = new TerminalBuffer(1, 1);
+        TerminalBuffer smallBuffer = new TerminalBuffer(1, 1, 0);
         assertEquals(0, smallBuffer.getCursorX());
         assertEquals(0, smallBuffer.getCursorY());
         
@@ -456,7 +456,7 @@ public class TerminalBufferCursorTest {
 
     @Test
     void testLargeBuffer() {
-        TerminalBuffer largeBuffer = new TerminalBuffer(500, 1000);
+        TerminalBuffer largeBuffer = new TerminalBuffer(500, 1000, 0);
         largeBuffer.setCursorX(250);
         largeBuffer.setCursorY(500);
         
