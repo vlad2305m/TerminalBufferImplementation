@@ -34,7 +34,7 @@ public class TerminalBufferTextTest {
         buffer.fillLineWithCharacter('x');
 
         for (int c = 0; c < buffer.getWidth(); c++) {
-            assertEquals('x', buffer.getCharacterAt(1, c));
+            assertEquals('x', buffer.getCharacterAt(c, 1));
         }
     }
 
@@ -45,7 +45,7 @@ public class TerminalBufferTextTest {
         buffer.fillLineWithCharacter("");
 
         for (int c = 0; c < buffer.getWidth(); c++) {
-            assertEquals(' ', buffer.getCharacterAt(2, c));
+            assertEquals(' ', buffer.getCharacterAt(c, 2));
         }
     }
 
@@ -59,9 +59,9 @@ public class TerminalBufferTextTest {
         buffer.setCursorPosition(new TerminalBuffer.Vec2i(1, 0));
         buffer.overwriteTextAtCursor("abc");
 
-        assertEquals('a', buffer.getCharacterAt(0, 1));
-        assertEquals('b', buffer.getCharacterAt(0, 2));
-        assertEquals('c', buffer.getCharacterAt(0, 3));
+        assertEquals('a', buffer.getCharacterAt(1, 0));
+        assertEquals('b', buffer.getCharacterAt(2, 0));
+        assertEquals('c', buffer.getCharacterAt(3, 0));
     }
 
     @Test
@@ -109,7 +109,7 @@ public class TerminalBufferTextTest {
 
         for (int r = 0; r < buffer.getHeight(); r++) {
             for (int c = 0; c < buffer.getWidth(); c++) {
-                assertEquals(' ', buffer.getCharacterAt(r, c));
+                assertEquals(' ', buffer.getCharacterAt(c, r));
             }
         }
     }
@@ -127,7 +127,7 @@ public class TerminalBufferTextTest {
         assertEquals(0, buffer.getMinRowWithData());
         for (int r = 0; r < buffer.getHeight(); r++) {
             for (int c = 0; c < buffer.getWidth(); c++) {
-                assertEquals(' ', buffer.getCharacterAt(r, c));
+                assertEquals(' ', buffer.getCharacterAt(c, r));
             }
         }
     }
@@ -255,7 +255,7 @@ public class TerminalBufferTextTest {
         buffer.setCursorPosition(new TerminalBuffer.Vec2i(0, 1));
         buffer.overwriteTextAtCursor("A");
 
-        long cellFormat = buffer.getFormatAt(1, 0);
+        long cellFormat = buffer.getFormatAt(0, 1);
         assertEquals(format.value & TerminalBuffer.Format.FORMAT_MASK, cellFormat);
     }
 
@@ -320,5 +320,5 @@ public class TerminalBufferTextTest {
         assertEquals(emoji.codePointAt(0), buffer.getCharacterAt(0, 0));
     }
 
-    
+
 }

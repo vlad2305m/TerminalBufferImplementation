@@ -553,7 +553,7 @@ public class TerminalBuffer {
         return str.codePointCount(0, str.length()); // TODO multicell codepoints
     }
 
-    private boolean veifyCoords(int row, int column, boolean throw_) {
+    private boolean veifyCoords(int column, int row, boolean throw_) {
         boolean succ = true;
         if (row < getMinRow() || row >= this.height) succ = false;
         if (column < 0 || column >= this.width) succ = false;
@@ -585,33 +585,33 @@ public class TerminalBuffer {
     /**
      * Gets a character at a given position as a one-codepoint string.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @return character at position, or space for empty/unavailable cells
      */
-    public String getCharacterAtAsString(int row, int column) { return Character.toString(this.getCharacterAt(row, column, DEFAULT_THROW)); }
+    public String getCharacterAtAsString(int column, int row) { return Character.toString(this.getCharacterAt(column, row, DEFAULT_THROW)); }
 
     // Note: some Unicode characters require multiple chars to store, so this returns a Unicode codepoint.
     /**
      * Gets a character codepoint at a given position.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @return Unicode codepoint, or space for empty/unavailable cells
      */
-    public int getCharacterAt(int row, int column) { return this.getCharacterAt(row, column, DEFAULT_THROW); }
+    public int getCharacterAt(int column, int row) { return this.getCharacterAt(column, row, DEFAULT_THROW); }
 
     /**
      * Gets a character codepoint at a given position.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @param throw_ whether invalid coordinates should throw
      * @return Unicode codepoint, or space for empty/unavailable cells
      * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
      */
-    public int getCharacterAt(int row, int column, boolean throw_) {
-        if (!this.veifyCoords(row, column, throw_)) return SPACE_UNICODE;
+    public int getCharacterAt(int column, int row, boolean throw_) {
+        if (!this.veifyCoords(column, row, throw_)) return SPACE_UNICODE;
         if (row < this.getMinRowWithData()) return SPACE_UNICODE;
         int codepoint = (int) this.scrollbackAt(rowToScrollbackI(row) + column);
         if (codepoint == 0) return SPACE_UNICODE;
@@ -621,33 +621,33 @@ public class TerminalBuffer {
     /**
      * Gets cell format at a given position as a new object.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @return format object for the cell
      */
-    public Format getFormatAtAsObj(int row, int column) { return new Format(this.getFormatAt(row, column, DEFAULT_THROW)); }
+    public Format getFormatAtAsObj(int column, int row) { return new Format(this.getFormatAt(column, row, DEFAULT_THROW)); }
 
     // Note: some Unicode characters require multiple chars to store, so this returns a Unicode codepoint.
     /**
      * Gets packed format bits at a given position.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @return packed format bits, or 0 for empty/unavailable cells
      */
-    public long getFormatAt(int row, int column) { return this.getFormatAt(row, column, DEFAULT_THROW); }
+    public long getFormatAt(int column, int row) { return this.getFormatAt(column, row, DEFAULT_THROW); }
 
     /**
      * Gets packed format bits at a given position.
      *
-     * @param row row index (screen or scrollback)
      * @param column column index
+     * @param row row index (screen or scrollback)
      * @param throw_ whether invalid coordinates should throw
      * @return packed format bits, or 0 for empty/unavailable cells
      * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
      */
-    public long getFormatAt(int row, int column, boolean throw_) {
-        if (!this.veifyCoords(row, column, throw_)) return 0;
+    public long getFormatAt(int column, int row, boolean throw_) {
+        if (!this.veifyCoords(column, row, throw_)) return 0;
         if (row < this.getMinRowWithData()) return 0;
         return this.scrollbackAt(rowToScrollbackI(row) + column) & Format.FORMAT_MASK;
     }
@@ -669,7 +669,7 @@ public class TerminalBuffer {
      * @throws IndexOutOfBoundsException if throw_ is true and coordinates are invalid
      */
     public String getLine(int row, boolean throw_) {
-        if (!this.veifyCoords(row, 0, throw_)) return "";
+        if (!this.veifyCoords(0, row, throw_)) return "";
         if (row < this.getMinRowWithData()) return "";
         long scrollback_pos = this.rowToScrollbackI(row);
 
