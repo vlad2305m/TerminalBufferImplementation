@@ -627,6 +627,20 @@ public class TerminalBuffer {
      */
     public Format getFormatAtAsObj(int column, int row) { return new Format(this.getFormatAt(column, row, DEFAULT_THROW)); }
 
+    /**
+     * Gets cell format at a given position into a reusable {@link Format} instance.
+     *
+     * @param column column index
+     * @param row row index (screen or scrollback)
+     * @param reuse_fmt object to populate
+     * @return format object for the cell
+     */
+    public Format getFormatAtAsObj(int column, int row, Format reuse_fmt) {
+        reuse_fmt.value = this.getFormatAt(column, row, DEFAULT_THROW);
+        return reuse_fmt;
+    }
+
+
     // Note: some Unicode characters require multiple chars to store, so this returns a Unicode codepoint.
     /**
      * Gets packed format bits at a given position.
@@ -677,7 +691,6 @@ public class TerminalBuffer {
         for (int i = 0; i < this.width; i++) {
             long cell_content = this.scrollbackAt(scrollback_pos + i);
             int codepoint = (int)cell_content;
-            assert codepoint != 0;
             builder.appendCodePoint(codepoint);
             if ((cell_content & Format.LINE_BREAK_FLAG) != 0)
                 return builder.toString();
