@@ -848,7 +848,6 @@ public class TerminalBuffer {
             boolean wide = i+1 < input.length() && input.codePointCount(i, i+2) == 1;
             if (wide) i++;
 
-            if (scrollback_i == this.scrollback_end_excl) this.insertEmptyLineAtBottom();
 
             long new_cell = codepoint + this.cursor_format;
 
@@ -862,7 +861,7 @@ public class TerminalBuffer {
                 else if (scrollback_i+1 != this.scrollback_end_excl && (int)this.scrollbackAt(scrollback_i+1) == 0)
                     should_line_break = true;
                 if (should_line_break) new_cell += Format.LINE_BREAK_FLAG + format_continuation;
-            }
+            } else if (scrollback_i == this.scrollback_end_excl - 1) this.insertEmptyLineAtBottom();
 
             this.scrollbackSetAt(scrollback_i, new_cell);
             scrollback_i++;
